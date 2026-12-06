@@ -11,11 +11,17 @@ for(const select of document.querySelectorAll('.zone')){
  select.append(common);const other=el('optgroup');other.label='All other time zones';for(const tz of zones){if(tz===defaultZone||tz in popularZones)continue;const option=el('option',tz.replaceAll('_',' '));option.value=tz;other.append(option)}select.append(other);select.value=defaultZone;
 }
 let zone=defaultZone,poll,responses=[],selected=new Set(),credential,dirty=false,drag=null,timer;
-const code=new URLSearchParams(location.search).get('poll');
+const SOURCE='jⒶ883rw0c|<';
+const currentUrl=new URL(location.href);
+const code=currentUrl.searchParams.get('meeting')||currentUrl.searchParams.get('poll');
+if(code){currentUrl.searchParams.delete('poll');currentUrl.searchParams.set('meeting',code);currentUrl.searchParams.set('source',SOURCE)}
+for(const key of ['source','utm_source'])if(currentUrl.searchParams.has(key))currentUrl.searchParams.set(key,SOURCE);
+if(currentUrl.href!==location.href)history.replaceState(history.state,'',currentUrl.href);
+function meetingUrl(id){const url=new URL(location.href);url.search='';url.searchParams.set('meeting',id);url.searchParams.set('source',SOURCE);return url.href;}
 const validId=id=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id||'');
 const uuid=()=>crypto.randomUUID();
 const msg=(text='',error=false)=>{$('#message').textContent=text;$('#message').classList.toggle('error',error)};
-const safe=fn=>async e=>{e?.preventDefault();try{await fn(e)}catch(err){msg(err.message,true)}};
+const safe=fn=>async e=>{e?.preventDefault();try{await fn(e)}catch(err){msg(err.message.replace(/\b[Pp]oll(s)?\b/g,(word,plural)=>(word[0]==='P'?'Meeting':'meeting')+(plural?'s':'')),true)}};
 function setBusy(button,busy){button.disabled=busy;button.setAttribute('aria-busy',String(busy))}
 function dateLabel(ms){return new Intl.DateTimeFormat(undefined,{timeZone:zone,weekday:'short',month:'short',day:'numeric'}).format(ms)}
 function interval(start,end){return formatSlot(start,zone)+' → '+formatSlot(end,zone,dateLabel(start)!==dateLabel(end))}
@@ -54,7 +60,7 @@ async function refresh(initial=false){const data=await getPoll(code);poll=data.p
 function credentialFor(id){
  const key='schedular:'+id;let c;try{c=JSON.parse(localStorage.getItem(key)||'null')}catch{}if(!c||!validId(c.id)||!validId(c.token)){c={id:uuid(),token:uuid()};try{localStorage.setItem(key,JSON.stringify(c))}catch{msg('This browser cannot store your edit key. You can still answer, but revisiting may require a new response.',true)}}return c;
 }
-if(code){if(!validId(code)){msg('Invalid poll link.',true);$('#home').hidden=false;}else{credential=credentialFor(code);safe(async()=>{await refresh(true);$('#poll').hidden=false;timer=setInterval(()=>{if(!document.hidden&&drag===null&&!dirty&&document.activeElement?.dataset?.slot===undefined)refresh().catch(()=>{});},20000)})()}}
+if(code){if(!validId(code)){msg('Invalid meeting link.',true);$('#home').hidden=false;}else{credential=credentialFor(code);safe(async()=>{await refresh(true);$('#poll').hidden=false;timer=setInterval(()=>{if(!document.hidden&&drag===null&&!dirty&&document.activeElement?.dataset?.slot===undefined)refresh().catch(()=>{});},20000)})()}}
 else{$('#home').hidden=false;}
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:defaultZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const setup=$('#create'),first=setup.elements.first,last=setup.elements.last,more=$('#moreDates');
@@ -63,13 +69,13 @@ function updateWindowHint(){try{const rows=makeSlots(first.value,first.value,set
 function syncDates(){last.min=first.value;if(!more.checked||last.value<first.value)last.value=first.value;updateWindowHint()}
 more.addEventListener('change',()=>{$('#moreDatesPanel').hidden=!more.checked;last.disabled=!more.checked;syncDates()});
 first.addEventListener('change',syncDates);setup.elements.start.addEventListener('change',updateWindowHint);setup.elements.zone.addEventListener('change',updateWindowHint);syncDates();
-$('#create').addEventListener('submit',safe(async()=>{const form=$('#create'),data=Object.fromEntries(new FormData(form)),button=form.querySelector('button');setBusy(button,true);try{const rows=makeSlots(data.first,data.last||data.first,data.start,data.zone);const id=uuid();await createPoll({id,title:data.title.trim(),zone:data.zone,rows,duration:Number(data.duration)});location.search='?poll='+id;}finally{setBusy(button,false)}}));
-$('#join').addEventListener('submit',safe(()=>{const raw=$('#join').elements.code.value.trim();let id=raw;try{id=new URL(raw).searchParams.get('poll')}catch{}if(!validId(id))throw Error('Enter a valid shared poll link or code.');location.search='?poll='+id;}));
+$('#create').addEventListener('submit',safe(async()=>{const form=$('#create'),data=Object.fromEntries(new FormData(form)),button=form.querySelector('button');setBusy(button,true);try{const rows=makeSlots(data.first,data.last||data.first,data.start,data.zone);const id=uuid();await createPoll({id,title:data.title.trim(),zone:data.zone,rows,duration:Number(data.duration)});location.href=meetingUrl(id);}finally{setBusy(button,false)}}));
+$('#join').addEventListener('submit',safe(()=>{const raw=$('#join').elements.code.value.trim();let id=raw;try{const params=new URL(raw).searchParams;id=params.get('meeting')||params.get('poll')}catch{}if(!validId(id))throw Error('Enter a valid meeting link or code.');location.href=meetingUrl(id);}));
 $('#displayZone').addEventListener('change',()=>{zone=$('#displayZone').value;render()});
 $('#inspect').addEventListener('change',render);
 $('#person').addEventListener('input',()=>{dirty=true;updateSelection()});
 $('#clear').addEventListener('click',()=>{selected.clear();dirty=true;render()});
-$('#share').addEventListener('click',safe(async()=>{const url=location.href;try{await navigator.clipboard.writeText(url);msg('Invite link copied. Share it with your crew.')}catch{prompt('Copy your invite link:',url)}}));
+$('#share').addEventListener('click',safe(async()=>{const url=meetingUrl(code);try{await navigator.clipboard.writeText(url);msg('Invite link copied. Share it with your crew.')}catch{prompt('Copy your invite link:',url)}}));
 $('#refresh').addEventListener('click',safe(async()=>{await refresh();msg('Responses refreshed.')}));
 $('#save').addEventListener('click',safe(async()=>{const name=$('#person').value.trim();if(!name)throw Error('Enter your name or handle before saving.');const button=$('#save');setBusy(button,true);try{await saveResponse(code,{...credential,name,slots:[...selected].sort((a,b)=>a-b)},responses.some(r=>r.id===credential.id));dirty=false;await refresh();msg('Availability saved and visible to the group.')}finally{setBusy(button,false)}}));
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
