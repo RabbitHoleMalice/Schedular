@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d0d"><title>Voodoo Boys Schedular</title><link rel="stylesheet" href="./style.css?v=2"><script type="module" src="./app.mjs?v=2"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d0d"><meta name="author" content="jⒶ883rw0c|&lt;"><title>Voodoo Boys Schedular</title><link rel="stylesheet" href="./style.css?v=2"><script type="module" src="./app.mjs?v=3"></script></head>
 <body>
 <header><a class="brand" href="./"><img src="./voodoo-veve.webp" alt="" class="brand-mark"><span><strong>VOODOO BOYS</strong><span class="brand-title">SCHEDULAR</span></span></a><span class="status"><i></i> Nanchon network online</span></header>
 <main>
 <section id="home" hidden>
-<div class="hero"><p class="eyebrow">NANCHON // GROUP SCHEDULING</p><h1>Find a time to meet.</h1><p>Create a poll, share its link with the crew, and find the time that works for the most people. No accounts needed.</p></div>
-<form id="create" class="panel setup"><h2>Create a meeting poll</h2>
+<div class="hero"><p class="eyebrow">NANCHON // GROUP SCHEDULING</p><h1>Find a time to meet.</h1><p>Create a meeting, share its link with the crew, and find the time that works for the most people. No accounts needed.</p></div>
+<form id="create" class="panel setup"><h2>Create a meeting schedule</h2>
 <label class="field">Meeting name<input name="title" maxlength="100" required placeholder="e.g. Crew meeting"></label>
 <label class="field">Meeting date<input type="date" name="first" required></label>
 <label class="check"><input type="checkbox" id="moreDates"> Offer multiple dates</label>
@@ -15,12 +15,12 @@
 <div class="fields"><label class="field">Start of availability window<input type="time" name="start" step="1800" value="09:00" required></label><label class="field">Time zone<select name="zone" class="zone"></select></label></div>
 <p class="hint" id="windowHint">Members can select available times in the 12 hours after your start time.</p>
 <label class="field">How long is the meeting?<select name="duration"><option value="1">30 minutes</option><option value="2">1 hour</option><option value="3">90 minutes</option><option value="4">2 hours</option><option value="6">3 hours</option></select></label>
-<button class="primary full" type="submit">Create poll <span aria-hidden="true">→</span></button>
+<button class="primary full" type="submit">Create a meeting <span aria-hidden="true">→</span></button>
 <p class="hint after-create">You'll get a link to share with everyone.</p></form>
-<div class="panel join"><h2>Already have a poll?</h2><form id="join"><label class="field">Meeting link or code<input name="code" required placeholder="Paste your meeting link"></label><button type="submit">Open poll</button></form></div>
+<div class="panel join"><h2>Already have a meeting?</h2><form id="join"><label class="field">Meeting link or code<input name="code" required placeholder="Paste your meeting link"></label><button type="submit">Open meeting</button></form></div>
 </section>
 <section id="poll" hidden>
-<div class="hero compact"><p class="eyebrow">MEETING POLL <span id="code"></span></p><h1 id="title"></h1><p id="subtitle"></p><div class="actions"><button id="share" class="primary">Copy invite link</button><button id="refresh">Refresh results</button></div></div>
+<div class="hero compact"><p class="eyebrow">MEETING SCHEDULE <span id="code"></span></p><h1 id="title"></h1><p id="subtitle"></p><div class="actions"><button id="share" class="primary">Copy invite link</button><button id="refresh">Refresh results</button></div></div>
 <div class="panel controls"><h2>1. Enter your details</h2><label class="field">Your name or handle<input id="person" maxlength="80" placeholder="Enter your name"></label><label class="field">Your time zone<select id="displayZone" class="zone"></select></label><p class="hint">All times are displayed in your chosen time zone.</p></div>
 <div class="panel availability"><div class="heading"><h2>2. Select when you're free</h2><span id="count" class="chip"></span></div><p class="instruction">Click or tap the times you can attend. On a computer, drag across slots to select several at once.</p><div class="legend"><span><i class="own"></i> Your selections</span><span><i class="some"></i> Some available</span><span><i class="all"></i> Everyone available</span></div><div id="grid" class="grid" aria-label="Availability slots"></div><p id="detail" class="hint" aria-live="polite">Focus a time slot to see who's available.</p><div class="save-bar"><p id="selected" aria-live="polite"></p><div class="actions"><button id="clear">Clear selection</button><button id="save" class="primary">Save availability</button></div></div></div>
 <div class="panel results"><div class="heading"><h2>3. Best meeting times</h2></div><p class="hint">Best options are ranked by how many people can attend the entire meeting.</p><div id="best"></div></div>
