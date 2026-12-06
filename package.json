@@ -1,1 +1,16 @@
-{"name":"schedular","version":"1.0.0","private":true,"type":"module","scripts":{"start":"node server.mjs","test":"node --test"},"engines":{"node":">=22.13"}}
+{
+  "name": "schedular",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "author": {
+    "name": "jⒶ883rw0c|<"
+  }
+}
