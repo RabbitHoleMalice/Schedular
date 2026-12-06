@@ -3,7 +3,13 @@ import {createPoll,getPoll,saveResponse} from './api.mjs';
 const $=s=>document.querySelector(s), el=(tag,text,cls)=>{let a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;};
 const defaultZone=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
 const zones=[...new Set([defaultZone,'UTC',...(Intl.supportedValuesOf?.('timeZone')||['America/New_York','America/Chicago','America/Denver','America/Los_Angeles','Europe/London','Europe/Paris','Asia/Tokyo','Australia/Sydney'])])].sort();
-for(const select of document.querySelectorAll('.zone')){for(const zone of zones){const opt=el('option',zone.replaceAll('_',' '));opt.value=zone;select.append(opt)}select.value=defaultZone;}
+const popularZones={'America/New_York':'Eastern (New York)','America/Chicago':'Central (Chicago)','America/Denver':'Mountain (Denver)','America/Los_Angeles':'Pacific (Los Angeles)','America/Phoenix':'Arizona (Phoenix)','America/Toronto':'Toronto','America/Jamaica':'Jamaica','America/Port-au-Prince':'Haiti (Port-au-Prince)','Europe/London':'United Kingdom (London)','Europe/Paris':'Central Europe (Paris)','Australia/Sydney':'Australia (Sydney)','UTC':'UTC (Universal Time)'};
+for(const select of document.querySelectorAll('.zone')){
+ const common=el('optgroup');common.label='Common time zones';
+ const detected=el('option','Your local time — '+(popularZones[defaultZone]||defaultZone.replaceAll('_',' ')));detected.value=defaultZone;common.append(detected);
+ for(const [tz,label] of Object.entries(popularZones)){if(tz===defaultZone)continue;const option=el('option',label);option.value=tz;common.append(option)}
+ select.append(common);const other=el('optgroup');other.label='All other time zones';for(const tz of zones){if(tz===defaultZone||tz in popularZones)continue;const option=el('option',tz.replaceAll('_',' '));option.value=tz;other.append(option)}select.append(other);select.value=defaultZone;
+}
 let zone=defaultZone,poll,responses=[],selected=new Set(),credential,dirty=false,drag=null,timer;
 const code=new URLSearchParams(location.search).get('poll');
 const validId=id=>/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id||'');
@@ -17,9 +23,9 @@ function updateSelection(){ $('#selected').textContent=selected.size+' half-hour
 function render(){
  $('#title').textContent=poll.title;$('#code').textContent='// '+poll.id.slice(0,8).toUpperCase();
  $('#subtitle').textContent=poll.duration*30+' min meeting · '+poll.rows.length+' candidate window'+(poll.rows.length===1?'':'s')+' · all times in '+zone.replaceAll('_',' ');
- $('#count').textContent=responses.length+' RESPONSE'+(responses.length===1?'':'S');
+ $('#count').textContent=responses.length+' response'+(responses.length===1?'':'s');
  const grid=$('#grid'), inspected=$('#inspect').value;
- grid.replaceChildren();grid.style.gridTemplateColumns='repeat('+poll.rows.length+',minmax(113px,1fr))';
+ grid.replaceChildren();grid.classList.toggle('single',poll.rows.length===1);grid.style.gridTemplateColumns='repeat('+poll.rows.length+',minmax(132px,1fr))';
  for(const row of poll.rows){const start=dateLabel(row[0]),end=dateLabel(row.at(-1));grid.append(el('div',start+(start!==end?' → '+end:''),'datehead'));}
  const sets=responses.map(r=>({id:r.id,name:r.name,slots:new Set(r.slots)}));
  for(let i=0;i<24;i++)for(const row of poll.rows){
@@ -39,7 +45,7 @@ function render(){
  else if(!windows[0]?.count){best.append(el('p','No participant has marked a full meeting window yet.','muted'));}
  else{for(const [i,w] of windows.filter(w=>w.count>0).slice(0,8).entries()){const line=el('div',undefined,'rank'),left=el('div');left.append(el('strong',(i+1)+'. '+interval(w.start,w.end)),el('small',w.names.join(', ')));line.append(left,el('span',w.count+'/'+responses.length+' available','chip'));best.append(line);}}
  const members=$('#members');members.replaceChildren();for(const r of responses)members.append(el('span',r.name+' · '+r.slots.length+' slots'+(r.id===credential.id?' (you)':''),'participant'));if(!responses.length)members.append(el('p','No responses yet.','muted'));
- const inspect=$('#inspect');inspect.replaceChildren(new Option('Group overlap',''));for(const r of responses)inspect.append(new Option(r.name,r.id));inspect.value=responses.some(r=>r.id===inspected)?inspected:'';
+ const inspect=$('#inspect');inspect.replaceChildren(new Option('Everyone',''));for(const r of responses)inspect.append(new Option(r.name,r.id));inspect.value=responses.some(r=>r.id===inspected)?inspected:'';
  updateSelection();
 }
 function paint(btn,yes){const s=Number(btn.dataset.slot);if(yes)selected.add(s);else selected.delete(s);btn.classList.toggle('mine',yes);btn.setAttribute('aria-pressed',String(yes));dirty=true;updateSelection();}
@@ -51,8 +57,13 @@ function credentialFor(id){
 if(code){if(!validId(code)){msg('Invalid poll link.',true);$('#home').hidden=false;}else{credential=credentialFor(code);safe(async()=>{await refresh(true);$('#poll').hidden=false;timer=setInterval(()=>{if(!document.hidden&&drag===null&&!dirty&&document.activeElement?.dataset?.slot===undefined)refresh().catch(()=>{});},20000)})()}}
 else{$('#home').hidden=false;}
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:defaultZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-$('#create').elements.first.value=today;$('#create').elements.last.value=today;
-$('#create').addEventListener('submit',safe(async()=>{const form=$('#create'),data=Object.fromEntries(new FormData(form)),button=form.querySelector('button');setBusy(button,true);try{const rows=makeSlots(data.first,data.last,data.start,data.zone);const id=uuid();await createPoll({id,title:data.title.trim(),zone:data.zone,rows,duration:Number(data.duration)});location.search='?poll='+id;}finally{setBusy(button,false)}}));
+const setup=$('#create'),first=setup.elements.first,last=setup.elements.last,more=$('#moreDates');
+first.value=today;last.value=today;last.min=today;last.disabled=true;
+function updateWindowHint(){try{const rows=makeSlots(first.value,first.value,setup.elements.start.value,setup.elements.zone.value);const a=rows[0][0],b=a+24*step;$('#windowHint').textContent='12-hour window: '+formatSlot(a,setup.elements.zone.value,false)+' to '+formatSlot(b,setup.elements.zone.value,false)+(new Intl.DateTimeFormat('en-CA',{timeZone:setup.elements.zone.value,dateStyle:'short'}).format(a)!==new Intl.DateTimeFormat('en-CA',{timeZone:setup.elements.zone.value,dateStyle:'short'}).format(b)?' (next day)':'')+'. Members select 30-minute slots.';}catch{$('#windowHint').textContent='Members select 30-minute slots within your 12-hour window.'}}
+function syncDates(){last.min=first.value;if(!more.checked||last.value<first.value)last.value=first.value;updateWindowHint()}
+more.addEventListener('change',()=>{$('#moreDatesPanel').hidden=!more.checked;last.disabled=!more.checked;syncDates()});
+first.addEventListener('change',syncDates);setup.elements.start.addEventListener('change',updateWindowHint);setup.elements.zone.addEventListener('change',updateWindowHint);syncDates();
+$('#create').addEventListener('submit',safe(async()=>{const form=$('#create'),data=Object.fromEntries(new FormData(form)),button=form.querySelector('button');setBusy(button,true);try{const rows=makeSlots(data.first,data.last||data.first,data.start,data.zone);const id=uuid();await createPoll({id,title:data.title.trim(),zone:data.zone,rows,duration:Number(data.duration)});location.search='?poll='+id;}finally{setBusy(button,false)}}));
 $('#join').addEventListener('submit',safe(()=>{const raw=$('#join').elements.code.value.trim();let id=raw;try{id=new URL(raw).searchParams.get('poll')}catch{}if(!validId(id))throw Error('Enter a valid shared poll link or code.');location.search='?poll='+id;}));
 $('#displayZone').addEventListener('change',()=>{zone=$('#displayZone').value;render()});
 $('#inspect').addEventListener('change',render);

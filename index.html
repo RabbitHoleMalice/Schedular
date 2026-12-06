@@ -1,21 +1,31 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080e0e"><title>Schedular // Nanchon Signal</title><link rel="stylesheet" href="./style.css"><script type="module" src="./app.mjs"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090d0d"><title>Voodoo Boys Schedular</title><link rel="stylesheet" href="./style.css?v=2"><script type="module" src="./app.mjs?v=2"></script></head>
 <body>
-<header><a class="brand" href="./"><span class="sigil" aria-hidden="true">⟐</span><span>SCHEDULAR<small>NANCHON // SYNCHRONIZATION NETWORK</small></span></a><span class="status"><i></i> SIGNAL ONLINE</span></header>
+<header><a class="brand" href="./"><img src="./voodoo-veve.webp" alt="" class="brand-mark"><span><strong>VOODOO BOYS</strong><span class="brand-title">SCHEDULAR</span></span></a><span class="status"><i></i> Nanchon network online</span></header>
 <main>
 <section id="home" hidden>
-<div class="hero"><p class="tag">01 / INITIATE SESSION</p><h1>Find the <em>common signal.</em></h1><p>Coordinate your crew across the grid. No accounts. No passwords. Just a shared link and the time you can make.</p></div>
-<form id="create" class="panel"><h2>New meeting poll</h2><label>Meeting name<input name="title" maxlength="100" required placeholder="e.g. Nanchon crew briefing"></label><label>Organizer timezone<select name="zone" class="zone"></select></label><div class="fields"><label>First date<input type="date" name="first" required></label><label>Last date<input type="date" name="last" required></label></div><div class="fields"><label>12-hour window begins<input type="time" name="start" step="1800" value="09:00" required></label><label>Meeting length<select name="duration"><option value="1">30 minutes</option><option value="2">1 hour</option><option value="3">90 minutes</option><option value="4">2 hours</option><option value="6">3 hours</option></select></label></div><p class="muted">Up to 14 dates, with 24 half-hour slots per date. Times are based on your selected organizer timezone.</p><button class="primary" type="submit">CREATE POLL <span>↗</span></button></form>
-<div class="panel"><h2>Rejoin an existing poll</h2><form id="join"><label>Meeting link or access code<input name="code" required placeholder="Paste a shared link or poll code"></label><button type="submit">OPEN POLL →</button></form></div>
+<div class="hero"><p class="eyebrow">NANCHON // GROUP SCHEDULING</p><h1>Find a time to meet.</h1><p>Create a poll, share its link with the crew, and find the time that works for the most people. No accounts needed.</p></div>
+<form id="create" class="panel setup"><h2>Create a meeting poll</h2>
+<label class="field">Meeting name<input name="title" maxlength="100" required placeholder="e.g. Crew meeting"></label>
+<label class="field">Meeting date<input type="date" name="first" required></label>
+<label class="check"><input type="checkbox" id="moreDates"> Offer multiple dates</label>
+<div id="moreDatesPanel" hidden><label class="field">Last possible date<input type="date" name="last" required></label><p class="hint">Include every date from the first through the last, up to 14 days.</p></div>
+<div class="divider"></div>
+<div class="fields"><label class="field">Start of availability window<input type="time" name="start" step="1800" value="09:00" required></label><label class="field">Time zone<select name="zone" class="zone"></select></label></div>
+<p class="hint" id="windowHint">Members can select available times in the 12 hours after your start time.</p>
+<label class="field">How long is the meeting?<select name="duration"><option value="1">30 minutes</option><option value="2">1 hour</option><option value="3">90 minutes</option><option value="4">2 hours</option><option value="6">3 hours</option></select></label>
+<button class="primary full" type="submit">Create poll <span aria-hidden="true">→</span></button>
+<p class="hint after-create">You'll get a link to share with everyone.</p></form>
+<div class="panel join"><h2>Already have a poll?</h2><form id="join"><label class="field">Meeting link or code<input name="code" required placeholder="Paste your meeting link"></label><button type="submit">Open poll</button></form></div>
 </section>
 <section id="poll" hidden>
-<div class="hero compact"><p class="tag">02 / ACTIVE SESSION <span id="code"></span></p><h1 id="title"></h1><p id="subtitle"></p><div class="actions"><button id="share" class="primary">COPY INVITE LINK ↗</button><button id="refresh">REFRESH RESULTS</button></div></div>
-<div class="panel controls"><label>Display timezone<select id="displayZone" class="zone"></select></label><label>Your name<input id="person" maxlength="80" placeholder="Enter your name / handle"></label><div class="actions"><button id="save" class="primary">SAVE AVAILABILITY</button><button id="clear">CLEAR MY SELECTION</button></div><p class="muted">Tap or click cells to toggle your availability. On desktop, drag over cells to select a range. Your choices stay tied to the same actual times when changing timezone.</p><p id="selected" aria-live="polite"></p></div>
-<div class="panel"><div class="heading"><h2>01 // Availability grid</h2><span id="count" class="chip"></span></div><div class="legend"><span><i class="own"></i> Your selection</span><span><i class="some"></i> Some available</span><span><i class="all"></i> Everyone available</span></div><div id="grid" class="grid" aria-label="Availability slots"></div><div id="detail" class="muted" aria-live="polite">Focus a slot to see who is available.</div></div>
-<div class="panel"><h2>02 // Optimal meeting windows</h2><p class="muted">Ranked by participants available for the entire meeting, not just the first half-hour.</p><div id="best"></div></div>
-<div class="panel"><h2>03 // Connected participants</h2><div id="members"></div><label>Inspect a participant<select id="inspect"><option value="">Group overlap</option></select></label></div>
+<div class="hero compact"><p class="eyebrow">MEETING POLL <span id="code"></span></p><h1 id="title"></h1><p id="subtitle"></p><div class="actions"><button id="share" class="primary">Copy invite link</button><button id="refresh">Refresh results</button></div></div>
+<div class="panel controls"><h2>1. Enter your details</h2><label class="field">Your name or handle<input id="person" maxlength="80" placeholder="Enter your name"></label><label class="field">Your time zone<select id="displayZone" class="zone"></select></label><p class="hint">All times are displayed in your chosen time zone.</p></div>
+<div class="panel availability"><div class="heading"><h2>2. Select when you're free</h2><span id="count" class="chip"></span></div><p class="instruction">Click or tap the times you can attend. On a computer, drag across slots to select several at once.</p><div class="legend"><span><i class="own"></i> Your selections</span><span><i class="some"></i> Some available</span><span><i class="all"></i> Everyone available</span></div><div id="grid" class="grid" aria-label="Availability slots"></div><p id="detail" class="hint" aria-live="polite">Focus a time slot to see who's available.</p><div class="save-bar"><p id="selected" aria-live="polite"></p><div class="actions"><button id="clear">Clear selection</button><button id="save" class="primary">Save availability</button></div></div></div>
+<div class="panel results"><div class="heading"><h2>3. Best meeting times</h2></div><p class="hint">Best options are ranked by how many people can attend the entire meeting.</p><div id="best"></div></div>
+<div class="panel"><h2>Participants</h2><div id="members"></div><label class="field inspect-label">Highlight one participant's availability<select id="inspect"><option value="">Everyone</option></select></label></div>
 </section>
 <p id="message" role="status" aria-live="polite"></p>
-</main><footer>⟐ SCHEDULAR // PACIFICA RELAY <span>NO ACCOUNT REQUIRED · LINK ACCESS ONLY</span></footer>
+</main><footer><span>VOODOO BOYS // NANCHON NETWORK</span><span>Shared-link access · No account required</span></footer>
 </body></html>
